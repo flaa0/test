@@ -1,5 +1,5 @@
 // ===== 1. Apps Script 웹 앱 배포 URL (자동 반영 완료) =====
-const API_URL = 'https://script.google.com/macros/s/AKfycbxGgBR4uWyABakLkfGuTA7A0QauB_7ujFP_ciSZbSfozpXAdMl7noO7WqHQ_BfDXXrGTQ/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbwi0t1Shcc_ue6hhWyv5b2nerQecbe84lcGK3fXvOxALrgS27iudCQjLu-QAgx7DebdOg/exec';
 // ===== 2. 다크/라이트 테마 =====
 function initTheme() {
   const saved = localStorage.getItem('pgm_theme') ||
