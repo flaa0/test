@@ -4,11 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PGM — 프롬프트 생성기</title>
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
   <main class="container">
-    <!-- 회원 혜택 / 비회원 제한 상태 바 -->
     <div id="tierBanner" class="alert" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
       <span id="tierBannerText"></span>
       <div id="tierBannerAction"></div>
@@ -124,7 +123,7 @@
         </form>
       </section>
 
-      <section class="card" style="position:sticky; top:84px;">
+      <section class="card sticky-desktop">
         <div class="card-title">
           <span>생성된 프롬프트</span>
           <div style="display:flex; gap:6px; align-items:center;">
@@ -144,7 +143,6 @@
     </div>
   </main>
 
-  <!-- 요청사항 확인 모달 -->
   <div id="reviewModal" class="modal-backdrop">
     <div class="modal">
       <div class="modal-header">
@@ -166,7 +164,6 @@
     </div>
   </div>
 
-  <!-- 복사 완료 모달 -->
   <div id="copyModal" class="modal-backdrop">
     <div class="modal" style="max-width:400px; text-align:center;">
       <div style="font-size:2.4rem; margin-bottom:8px;">✓</div>
@@ -181,7 +178,6 @@
     </div>
   </div>
 
-  <!-- 비회원 한도 초과 / 회원 전용 안내 모달 -->
   <div id="limitModal" class="modal-backdrop">
     <div class="modal" style="max-width:420px; text-align:center;">
       <div style="font-size:2.2rem; margin-bottom:8px;">🔒</div>
@@ -194,12 +190,12 @@
     </div>
   </div>
 
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=8"></script>
   <script>
     initLayout('generator');
 
     let currentTurn = 'first';
-    let currentMode = '표준';
+    let currentMode = Session.get() ? '표준' : '간결';
     let editingPromptId = null;
     let lastGeneratedText = '';
 
@@ -220,6 +216,7 @@
       const textEl = document.getElementById('tierBannerText');
       const actEl = document.getElementById('tierBannerAction');
       const btnSimple = document.getElementById('modeBtnSimple');
+      const btnStandard = document.getElementById('modeBtnStandard');
       const btnExpert = document.getElementById('modeBtnExpert');
 
       if (sess) {
@@ -227,20 +224,29 @@
         textEl.innerHTML = '✨ <strong>회원 혜택 적용 중</strong> — 간결·표준·전문가 버전 무제한 생성 & 보관함 자동 저장';
         actEl.innerHTML = '<a href="history.html" class="btn btn-secondary btn-sm">내 보관함</a>';
         btnSimple.textContent = '간결한 버전';
+        btnStandard.textContent = '표준 버전';
         btnExpert.textContent = '전문가 버전';
         btnSimple.classList.remove('locked');
+        btnStandard.classList.remove('locked');
         btnExpert.classList.remove('locked');
       } else {
-        const remain = GuestQuota.getRemaining();
+        const remSimple = GuestQuota.getRemaining('간결');
+        const remStd = GuestQuota.getRemaining('표준');
         banner.className = 'alert alert-warn';
-        textEl.innerHTML = '🔒 <strong>비회원 체험 모드</strong> — 오늘은 <strong>표준 버전 ' + remain + ' / ' + GUEST_DAILY_LIMIT + '회</strong> 남았습니다. (간결·전문가 버전 & 보관함은 로그인 필요)';
+        textEl.innerHTML = '🔒 <strong>비회원 체험 모드</strong> — 오늘 남은 횟수: <strong>간결 ' + remSimple + '/5회</strong> · <strong>표준 ' + remStd + '/1회</strong> (전문가 버전 & 보관함은 로그인 필요)';
         actEl.innerHTML = '<button class="btn btn-primary btn-sm" onclick="openAuthModal(\'login\')">로그인하고 무제한 해제</button>';
-        btnSimple.textContent = '🔒 간결 (회원)';
+        btnSimple.textContent = '간결 (' + remSimple + '/5)';
+        btnStandard.textContent = '표준 (' + remStd + '/1)';
         btnExpert.textContent = '🔒 전문가 (회원)';
-        btnSimple.classList.add('locked');
+        btnSimple.classList.toggle('locked', remSimple <= 0);
+        btnStandard.classList.toggle('locked', remStd <= 0);
         btnExpert.classList.add('locked');
-        if (currentMode !== '표준') setModeType('표준');
+        if (currentMode === '전문가') currentMode = '간결';
       }
+      document.querySelectorAll('.seg-btn').forEach(function (b) {
+        b.classList.toggle('active', b.dataset.mode === currentMode);
+      });
+      document.getElementById('modeDesc').textContent = modeDescMap[currentMode];
     }
 
     function openLimitModal(title, desc) {
@@ -266,10 +272,10 @@
     }
 
     function setModeType(mode) {
-      if (!Session.get() && mode !== '표준') {
+      if (!Session.get() && mode === '전문가') {
         openLimitModal(
-          mode + ' 버전은 회원 전용입니다',
-          '비회원은 표준 버전만 하루 3회까지 이용할 수 있습니다. 로그인하면 간결·표준·전문가 버전을 무제한으로 사용하고 보관함에 저장할 수 있습니다.'
+          '전문가 버전은 회원 전용입니다',
+          '비회원은 간결 버전(하루 5회)과 표준 버전(하루 1회)을 체험할 수 있습니다. 무료 회원가입 후 로그인하면 전 버전을 무제한으로 쓰고 보관함에 저장할 수 있습니다.'
         );
         return;
       }
@@ -333,12 +339,12 @@
       document.getElementById('fCoT').checked = !!d.useCoT;
       document.getElementById('fFewShot').value = d.fewShot || '';
       if (mode) {
-        if (Session.get() || mode === '표준') setModeType(mode);
+        if (Session.get() || mode !== '전문가') setModeType(mode);
       }
     }
 
     function fillSample() {
-      const targetMode = Session.get() ? '전문가' : '표준';
+      const targetMode = Session.get() ? '전문가' : currentMode;
       if (currentTurn === 'followup') {
         applyFormData({
           turnType: 'followup',
@@ -353,7 +359,7 @@
           stepByStep: true,
           useCoT: false,
           fewShot: ''
-        }, '표준');
+        }, targetMode);
         showToast('이어서 대화용 예시가 채워졌습니다.');
       } else {
         applyFormData({
@@ -377,10 +383,15 @@
 
     document.getElementById('promptForm').addEventListener('submit', function (e) {
       e.preventDefault();
-      if (!Session.get() && GuestQuota.getRemaining() <= 0) {
+      if (!Session.get() && GuestQuota.getRemaining(currentMode) <= 0) {
+        const otherMode = currentMode === '표준' ? '간결' : '표준';
+        const otherRem = GuestQuota.getRemaining(otherMode);
+        const extraMsg = otherRem > 0
+          ? ' (대신 ' + otherMode + ' 버전은 오늘 ' + otherRem + '회 남아 있습니다.)'
+          : '';
         openLimitModal(
-          '오늘의 비회원 무료 횟수를 모두 사용했습니다',
-          '비회원은 표준 버전을 하루 3회까지만 생성할 수 있습니다. 무료 로그인 시 모든 버전 무제한 생성과 보관함 저장 혜택이 바로 열립니다.'
+          '오늘의 비회원 ' + currentMode + ' 버전 횟수를 모두 사용했습니다',
+          '비회원은 간결 5회, 표준 1회까지만 무료 생성할 수 있습니다.' + extraMsg + ' 무료 로그인 시 전 버전 무제한 생성과 보관함 저장 혜택이 바로 열립니다.'
         );
         return;
       }
@@ -417,10 +428,10 @@
 
     async function executeGenerate() {
       const sess = Session.get();
-      if (!sess && GuestQuota.getRemaining() <= 0) {
+      if (!sess && GuestQuota.getRemaining(currentMode) <= 0) {
         closeModal('reviewModal');
         openLimitModal(
-          '오늘의 비회원 무료 횟수를 모두 사용했습니다',
+          '오늘의 비회원 ' + currentMode + ' 버전 횟수를 모두 사용했습니다',
           '로그인하면 횟수 제한 없이 모든 버전을 이용할 수 있습니다.'
         );
         return;
@@ -430,14 +441,13 @@
       btn.disabled = true; btn.textContent = '생성 및 저장 중...';
 
       const f = getFormData();
-      const modeToUse = sess ? currentMode : '표준';
-      lastGeneratedText = buildPrompt(f, modeToUse);
+      lastGeneratedText = buildPrompt(f, currentMode);
 
       document.getElementById('outputBox').textContent = lastGeneratedText;
       document.getElementById('resultTurnBadge').textContent = f.turnType === 'followup' ? '이어서 대화' : '첫 대화';
       const badge = document.getElementById('resultModeBadge');
-      badge.className = 'badge badge-' + modeToUse;
-      badge.textContent = modeToUse + ' 버전';
+      badge.className = 'badge badge-' + currentMode;
+      badge.textContent = currentMode + ' 버전';
       document.getElementById('copyBtn').disabled = false;
 
       const statusEl = document.getElementById('saveStatus');
@@ -448,7 +458,7 @@
           const action = isUpdate ? 'updatePrompt' : 'savePrompt';
           const payload = {
             title: f.title,
-            mode: modeToUse,
+            mode: currentMode,
             goal_summary: f.action,
             full_prompt: lastGeneratedText,
             form_json: JSON.stringify(f)
@@ -466,10 +476,9 @@
           statusEl.textContent = '⚠️ 프롬프트 생성 완료 (저장 오류: ' + err.message + ')';
         }
       } else {
-        GuestQuota.increment();
+        GuestQuota.increment(currentMode);
         refreshTierUI();
-        const left = GuestQuota.getRemaining();
-        statusEl.innerHTML = '✅ 생성 완료! (비회원 남은 횟수: <strong>' + left + '회</strong> · 보관함 저장은 <a href="#" onclick="openAuthModal(\'login\'); return false;" style="color:var(--accent); text-decoration:underline; font-weight:700;">로그인</a> 후 이용 가능)';
+        statusEl.innerHTML = '✅ 생성 완료! (비회원 남은 횟수: 간결 ' + GuestQuota.getRemaining('간결') + '/5 · 표준 ' + GuestQuota.getRemaining('표준') + '/1 · 보관함 저장은 <a href="#" onclick="openAuthModal(\'login\'); return false;" style="color:var(--accent); text-decoration:underline; font-weight:700;">로그인</a> 후 이용 가능)';
       }
 
       btn.disabled = false; btn.textContent = '확인 및 최종 생성';
@@ -495,7 +504,7 @@
       document.getElementById('editBanner').style.display = 'none';
       document.getElementById('promptForm').reset();
       setTurnType('first');
-      setModeType('표준');
+      setModeType(Session.get() ? '표준' : '간결');
       showToast('새 프롬프트 작성 모드로 전환되었습니다.');
     }
 

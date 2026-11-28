@@ -4,10 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PGM — AI 프롬프트 설계 스튜디오</title>
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
   <main class="container">
+    <!-- 1. 삼성 스타일 비주얼 히어로 쇼케이스 -->
     <section class="hero-showcase">
       <div>
         <span class="hero-eyebrow">PGM · Prompt Generation Maker</span>
@@ -43,6 +44,53 @@
       </div>
     </section>
 
+    <!-- 2. 왜 PGM을 쓰면 좋을까요? (핵심 가치 섹션) -->
+    <section class="why-section">
+      <div class="section-head">
+        <span class="hero-eyebrow">Why PGM?</span>
+        <h2>프롬프트만 제대로 짜도 AI 활용 효율이 달라집니다</h2>
+        <p class="subtitle">똑같은 AI를 쓰더라도 질문 구조에 따라 답변의 정확도와 완성도는 크게 차이 납니다.</p>
+      </div>
+      <div class="grid-3">
+        <article class="why-card">
+          <span class="why-metric">시간 절약 · 재질문 감소</span>
+          <h3>원하는 형식 그대로 한 번에</h3>
+          <p class="subtitle">
+            "표로 정리해 줘", "500자 이내로 써 줘"처럼 매번 다시 고쳐 묻는 번거로움을 없애고 첫 답변부터 바로 쓸 수 있는 결과를 얻습니다.
+          </p>
+          <div class="why-compare">
+            <span>기존: 3~4번 되물으며 수정 반복</span>
+            <strong>PGM: 출력 형식·분량·독자를 처음부터 고정</strong>
+          </div>
+        </article>
+
+        <article class="why-card">
+          <span class="why-metric">정확도 향상 · 추측 최소화</span>
+          <h3>근거 있는 논리적 답변 유도</h3>
+          <p class="subtitle">
+            배경 정보와 수치, 단계별 추론(풀이 과정) 지침을 함께 넣어 AI가 엉뚱한 내용을 지어내는 환각 현상을 줄여줍니다.
+          </p>
+          <div class="why-compare">
+            <span>기존: 결론만 던져줘서 근거 확인 불가</span>
+            <strong>PGM: 단계별 사고 과정 + 자체 점검 포함</strong>
+          </div>
+        </article>
+
+        <article class="why-card">
+          <span class="why-metric">대화 최적화 · 나만의 자산</span>
+          <h3>중복 없는 대화와 반복 개선</h3>
+          <p class="subtitle">
+            첫 대화와 이어서 대화를 분리해 불필요한 역할 중복을 막고, 잘 먹힌 프롬프트를 보관함에 쌓아 나만의 AI 노하우로 발전시킵니다.
+          </p>
+          <div class="why-compare">
+            <span>기존: 매번 새로 타이핑하고 날려버림</span>
+            <strong>PGM: 저장·검색·불러와 수정까지 원스톱</strong>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 3. 핵심 기능 3단 소개 -->
     <section class="grid-3" style="margin-bottom:28px;">
       <article class="feature-card">
         <span class="feature-num">FEATURE 01</span>
@@ -62,24 +110,29 @@
         <span class="feature-num">FEATURE 03</span>
         <h3>내 보관함 저장 & 반복 실험</h3>
         <p class="subtitle">
-          로그인하면 생성한 프롬프트가 Google 시트에 안전하게 저장되며, 언제든 꺼내 수정하고 복사할 수 있습니다.
+          로그인하면 생성한 프롬프트가 Google 시트에 안전하게 저장되며, 언제든 제목을 눌러 확인·수정·복사할 수 있습니다.
         </p>
       </article>
     </section>
 
-    <!-- 비회원 vs 회원 혜택 비교 -->
+    <!-- 4. 비회원 vs 회원 혜택 비교 (간결 5회 + 표준 1회 정책) -->
+    <div class="section-head">
+      <span class="hero-eyebrow">Membership</span>
+      <h2>로그인하면 모든 기능이 무료로 열립니다</h2>
+    </div>
     <section class="grid-2" style="margin-bottom:28px;">
       <article class="plan-card">
         <span class="badge">비회원</span>
         <h3 style="margin-top:10px; font-size:1.25rem;">기본 체험</h3>
         <p class="subtitle" style="margin-top:4px;">로그인 없이 바로 맛보기</p>
         <ul class="plan-list">
-          <li>✓ <strong>표준 버전</strong> 프롬프트 생성 (하루 3회 제한)</li>
+          <li>✓ <strong>간결 버전</strong> 하루 5회 생성</li>
+          <li>✓ <strong>표준 버전</strong> 하루 1회 체험</li>
           <li>✓ 첫 대화 · 이어서 대화 전환 및 복사</li>
-          <li style="color:var(--text-muted);">✕ 간결 · 전문가 버전 잠금</li>
+          <li style="color:var(--text-muted);">✕ 전문가 버전 잠금</li>
           <li style="color:var(--text-muted);">✕ 프롬프트 보관함 저장 · 검색 · 통계 불가</li>
         </ul>
-        <a href="generator.html" class="btn btn-secondary btn-block">비회원으로 써보기</a>
+        <a href="generator.html" class="btn btn-secondary btn-block">비회원으로 체험하기</a>
       </article>
 
       <article class="plan-card plan-member">
@@ -90,7 +143,7 @@
           <li>✓ <strong>간결 · 표준 · 전문가</strong> 전 버전 무제한 생성</li>
           <li>✓ 내 Google 시트 보관함 자동 저장 · 검색 · 통계</li>
           <li>✓ 저장한 프롬프트 불러와 수정 · 반복 실험</li>
-          <li>✓ 내 계정(아이디·비번) 수정 및 보안 복구 지원</li>
+          <li>✓ 내 계정(아이디·비번) 수정 및 복구 단어 지원</li>
         </ul>
         <div id="memberCardAction">
           <button class="btn btn-primary btn-block" onclick="openAuthModal('signup')">무료 회원가입하고 혜택 받기</button>
@@ -98,6 +151,7 @@
       </article>
     </section>
 
+    <!-- 5. 하단 로그인 / 대시보드 안내 바 -->
     <section class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
       <div id="homeAuthBanner">
         <h3 style="margin-bottom:4px;">이미 PGM 계정이 있으신가요?</h3>
@@ -110,12 +164,13 @@
     </section>
   </main>
 
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=8"></script>
   <script>
     initLayout('home');
 
     const sess = Session.get();
     if (sess) {
+      const isAdmin = sess.user.role === 'admin';
       document.getElementById('memberCardAction').innerHTML =
         '<a href="generator.html" class="btn btn-primary btn-block">모든 혜택으로 프롬프트 만들기</a>';
       document.getElementById('homeAuthBanner').innerHTML =
@@ -123,6 +178,7 @@
         '<p class="subtitle">모든 버전을 무제한 생성하고, 보관함 관리 및 계정 정보 수정을 이용할 수 있습니다.</p>';
       document.getElementById('homeAuthBtns').innerHTML =
         '<a href="history.html" class="btn btn-primary">내 보관함 열기</a>' +
+        (isAdmin ? '<a href="history.html?tab=admin" class="btn btn-danger">🛡️ 관리자 패널</a>' : '') +
         '<button class="btn btn-secondary" onclick="openAccountModal()">내 계정 관리</button>';
     }
   </script>

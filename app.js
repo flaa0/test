@@ -1,6 +1,8 @@
-// ===== 1. Apps Script 웹 앱 배포 URL =====
-const API_URL = 'https://script.google.com/macros/s/AKfycbwi0t1Shcc_ue6hhWyv5b2nerQecbe84lcGK3fXvOxALrgS27iudCQjLu-QAgx7DebdOg/exec';
-const GUEST_DAILY_LIMIT = 3;
+// ===== 1. Apps Script 웹 앱 배포 URL (제출용 test 저장소) =====
+const API_URL = 'https://script.google.com/macros/s/AKfycbxGgBR4uWyABakLkfGuTA7A0QauB_7ujFP_ciSZbSfozpXAdMl7noO7WqHQ_BfDXXrGTQ/exec';
+
+// 비회원 일일 체험 횟수 정책: 간결 5회 + 표준 1회 / 전문가 잠금
+const GUEST_LIMITS = { '간결': 5, '표준': 1, '전문가': 0 };
 // ===== 2. 다크/라이트 테마 =====
 function initTheme() {
   const saved = localStorage.getItem('pgm_theme') ||
@@ -20,7 +22,7 @@ function toggleTheme() {
   applyTheme(cur === 'dark' ? 'light' : 'dark');
 }
 
-// ===== 3. 로그인 세션 및 비회원 일일 횟수 관리 =====
+// ===== 3. 로그인 세션 및 비회원 일일 횟수 관리 (간결 5회 · 표준 1회) =====
 const Session = {
   get() {
     try {
@@ -40,31 +42,33 @@ const Session = {
 
 function getTodayKey() {
   const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return y + '-' + m + '-' + day;
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 
 const GuestQuota = {
-  getUsed() {
+  _load() {
+    const today = getTodayKey();
     try {
-      const raw = localStorage.getItem('pgm_guest_quota');
-      if (!raw) return 0;
+      const raw = localStorage.getItem('pgm_guest_quota_submit');
+      if (!raw) return { date: today, '간결': 0, '표준': 0 };
       const obj = JSON.parse(raw);
-      if (obj.date !== getTodayKey()) return 0;
-      return Number(obj.count || 0);
+      if (obj.date !== today) return { date: today, '간결': 0, '표준': 0 };
+      return { date: today, '간결': Number(obj['간결'] || 0), '표준': Number(obj['표준'] || 0) };
     } catch (e) {
-      return 0;
+      return { date: today, '간결': 0, '표준': 0 };
     }
   },
-  getRemaining() {
-    return Math.max(0, GUEST_DAILY_LIMIT - this.getUsed());
+  getRemaining(mode) {
+    const limit = GUEST_LIMITS[mode] || 0;
+    if (limit <= 0) return 0;
+    const data = this._load();
+    return Math.max(0, limit - (data[mode] || 0));
   },
-  increment() {
-    const next = this.getUsed() + 1;
-    localStorage.setItem('pgm_guest_quota', JSON.stringify({ date: getTodayKey(), count: next }));
-    return next;
+  increment(mode) {
+    if (!GUEST_LIMITS[mode]) return;
+    const data = this._load();
+    data[mode] = (data[mode] || 0) + 1;
+    localStorage.setItem('pgm_guest_quota_submit', JSON.stringify(data));
   }
 };
 
@@ -169,33 +173,45 @@ async function apiCall(action, payload, requireAuth) {
   return data;
 }
 
-// ===== 6. 삼성 스타일 PGM 공통 상단바 + 전역 로그인/가입/계정찾기 모달 =====
+// ===== 6. 삼성 스타일 PGM 공통 상단바 (admin 전용 메뉴 포함) + 전역 계정 모달 =====
 function initLayout(activePage) {
   initTheme();
   const sess = Session.get();
+  const isAdmin = !!(sess && sess.user.role === 'admin');
+
   const menus = [
-    { id: 'home', label: '홈', icon: '🏠', href: './' },
-    { id: 'generator', label: '프롬프트 생성', icon: '✨', href: 'generator.html' },
-    { id: 'history', label: '보관함', icon: '📂', href: 'history.html' },
-    { id: 'guide', label: '6대 규칙', icon: '📘', href: 'guide.html' }
+    { id: 'home', label: '홈', icon: '🏠', href: './', isAdmin: false },
+    { id: 'generator', label: '프롬프트 생성', icon: '✨', href: 'generator.html', isAdmin: false },
+    { id: 'history', label: '보관함', icon: '📂', href: 'history.html', isAdmin: false },
+    { id: 'guide', label: '6대 규칙', icon: '📘', href: 'guide.html', isAdmin: false }
   ];
 
+  // 관리자(admin)로 로그인했을 때만 상단바·모바일 하단바에 [관리자] 메뉴 자동 생성
+  if (isAdmin) {
+    menus.push({ id: 'admin', label: '관리자', icon: '🛡️', href: 'history.html?tab=admin', isAdmin: true });
+  }
+
   const topNavLinks = menus.map(function (m) {
-    const cls = activePage === m.id ? 'nav-link active' : 'nav-link';
-    return '<a href="' + m.href + '" class="' + cls + '">' + m.label + '</a>';
+    let cls = 'nav-link';
+    if (m.isAdmin) cls += ' nav-link-admin';
+    if (activePage === m.id) cls += ' active';
+    const prefix = m.isAdmin ? '🛡️ ' : '';
+    return '<a href="' + m.href + '" data-nav-id="' + m.id + '" class="' + cls + '">' + prefix + m.label + '</a>';
   }).join('');
 
   const mobileNavLinks = menus.map(function (m) {
-    const cls = activePage === m.id ? 'active' : '';
-    return '<a href="' + m.href + '" class="' + cls + '"><span class="m-icon">' + m.icon + '</span><span>' + m.label + '</span></a>';
+    let cls = '';
+    if (m.isAdmin) cls += 'm-admin ';
+    if (activePage === m.id) cls += 'active';
+    return '<a href="' + m.href + '" data-nav-id="' + m.id + '" class="' + cls.trim() + '"><span class="m-icon">' + m.icon + '</span><span>' + m.label + '</span></a>';
   }).join('');
 
   let authBtnHtml = '<button class="btn btn-primary btn-sm" onclick="openAuthModal(\'login\')">로그인</button>';
   if (sess) {
-    const adminTag = sess.user.role === 'admin' ? ' (관리자)' : '';
+    const adminTag = isAdmin ? ' (관리자)' : '';
     authBtnHtml =
       '<button class="btn btn-secondary btn-sm" onclick="openAccountModal()" title="로그인 상태 · 클릭하여 계정 관리">' +
-      '<span class="online-dot"></span>' + escapeHtml(sess.user.nickname) + adminTag +
+      '<span class="online-dot"></span><span class="user-btn-label">' + escapeHtml(sess.user.nickname) + adminTag + '</span>' +
       '</button>';
   }
 
@@ -295,6 +311,12 @@ function initLayout(activePage) {
   document.body.insertAdjacentHTML('afterbegin', layoutHtml);
   applyTheme(document.documentElement.getAttribute('data-theme') || 'light');
   bindGlobalAuthEvents();
+}
+
+function setActiveNav(navId) {
+  document.querySelectorAll('[data-nav-id]').forEach(function (el) {
+    el.classList.toggle('active', el.getAttribute('data-nav-id') === navId);
+  });
 }
 
 function openAuthModal(tab) {

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PGM — 프롬프트 보관함</title>
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
   <main class="container">
@@ -24,7 +24,7 @@
     <section id="vaultSection" style="display:none;">
       <div class="tabs">
         <button class="tab-btn active" id="tabMyVault" onclick="switchVaultTab('my')">내 프롬프트 보관함</button>
-        <button class="tab-btn" id="tabAdmin" style="display:none;" onclick="switchVaultTab('admin')">관리자 전체 관리</button>
+        <button class="tab-btn" id="tabAdmin" style="display:none;" onclick="switchVaultTab('admin')">🛡️ 관리자 전체 관리</button>
       </div>
 
       <div id="myVaultView">
@@ -59,7 +59,7 @@
       <div id="adminView" style="display:none;">
         <div class="card">
           <div class="card-title">
-            <span>전체 시스템 현황 (관리자 전용)</span>
+            <span>🛡️ 전체 시스템 현황 (관리자 전용)</span>
             <button class="btn btn-secondary btn-sm" onclick="loadAdminData()">새로고침</button>
           </div>
           <p class="subtitle" id="adminSummary">불러오는 중...</p>
@@ -88,21 +88,29 @@
     </div>
   </div>
 
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=8"></script>
   <script>
-    initLayout('history');
+    const sess = Session.get();
+    const isAdminUser = !!(sess && sess.user.role === 'admin');
+    const urlParams = new URLSearchParams(window.location.search);
+    const startOnAdmin = isAdminUser && urlParams.get('tab') === 'admin';
+
+    initLayout(startOnAdmin ? 'admin' : 'history');
 
     let myPrompts = [];
-    const sess = Session.get();
 
     if (!sess) {
       document.getElementById('needLoginBox').style.display = 'block';
     } else {
       document.getElementById('vaultSection').style.display = 'block';
-      if (sess.user.role === 'admin') {
+      if (isAdminUser) {
         document.getElementById('tabAdmin').style.display = 'inline-block';
       }
-      loadMyPrompts();
+      if (startOnAdmin) {
+        switchVaultTab('admin');
+      } else {
+        loadMyPrompts();
+      }
     }
 
     function getPromptTurnType(p) {
@@ -115,11 +123,14 @@
     }
 
     function switchVaultTab(tab) {
+      if (tab === 'admin' && !isAdminUser) return;
       document.getElementById('myVaultView').style.display = tab === 'my' ? 'block' : 'none';
       document.getElementById('adminView').style.display = tab === 'admin' ? 'block' : 'none';
       document.getElementById('tabMyVault').classList.toggle('active', tab === 'my');
       document.getElementById('tabAdmin').classList.toggle('active', tab === 'admin');
+      setActiveNav(tab === 'admin' ? 'admin' : 'history');
       if (tab === 'admin') loadAdminData();
+      else if (!myPrompts.length) loadMyPrompts();
     }
 
     async function loadMyPrompts() {
