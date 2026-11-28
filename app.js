@@ -1,5 +1,5 @@
 // ===== 1. Apps Script 웹 앱 배포 URL (제출용 test 저장소) =====
-const API_URL = 'https://script.google.com/macros/s/AKfycbxGgBR4uWyABakLkfGuTA7A0QauB_7ujFP_ciSZbSfozpXAdMl7noO7WqHQ_BfDXXrGTQ/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbwi0t1Shcc_ue6hhWyv5b2nerQecbe84lcGK3fXvOxALrgS27iudCQjLu-QAgx7DebdOg/exec';
 
 // 비회원 일일 체험 횟수 정책: 간결 5회 + 표준 1회 / 전문가 잠금
 const GUEST_LIMITS = { '간결': 5, '표준': 1, '전문가': 0 };
