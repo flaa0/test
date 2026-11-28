@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PGM — AI 프롬프트 설계 스튜디오</title>
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
   <main class="container">
@@ -67,30 +67,63 @@
       </article>
     </section>
 
+    <!-- 비회원 vs 회원 혜택 비교 -->
+    <section class="grid-2" style="margin-bottom:28px;">
+      <article class="plan-card">
+        <span class="badge">비회원</span>
+        <h3 style="margin-top:10px; font-size:1.25rem;">기본 체험</h3>
+        <p class="subtitle" style="margin-top:4px;">로그인 없이 바로 맛보기</p>
+        <ul class="plan-list">
+          <li>✓ <strong>표준 버전</strong> 프롬프트 생성 (하루 3회 제한)</li>
+          <li>✓ 첫 대화 · 이어서 대화 전환 및 복사</li>
+          <li style="color:var(--text-muted);">✕ 간결 · 전문가 버전 잠금</li>
+          <li style="color:var(--text-muted);">✕ 프롬프트 보관함 저장 · 검색 · 통계 불가</li>
+        </ul>
+        <a href="generator.html" class="btn btn-secondary btn-block">비회원으로 써보기</a>
+      </article>
+
+      <article class="plan-card plan-member">
+        <span class="badge badge-표준">회원 전용 혜택 · 무료</span>
+        <h3 style="margin-top:10px; font-size:1.25rem;">PGM 멤버십</h3>
+        <p class="subtitle" style="margin-top:4px;">간단한 가입으로 모든 기능 잠금 해제</p>
+        <ul class="plan-list">
+          <li>✓ <strong>간결 · 표준 · 전문가</strong> 전 버전 무제한 생성</li>
+          <li>✓ 내 Google 시트 보관함 자동 저장 · 검색 · 통계</li>
+          <li>✓ 저장한 프롬프트 불러와 수정 · 반복 실험</li>
+          <li>✓ 내 계정(아이디·비번) 수정 및 보안 복구 지원</li>
+        </ul>
+        <div id="memberCardAction">
+          <button class="btn btn-primary btn-block" onclick="openAuthModal('signup')">무료 회원가입하고 혜택 받기</button>
+        </div>
+      </article>
+    </section>
+
     <section class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
       <div id="homeAuthBanner">
-        <h3 style="margin-bottom:4px;">내 프롬프트를 보관함에 저장해 보세요</h3>
-        <p class="subtitle">로그인 없이도 프롬프트 생성이 가능하며, 로그인 시 저장·검색·통계·수정 기능이 모두 열립니다.</p>
+        <h3 style="margin-bottom:4px;">이미 PGM 계정이 있으신가요?</h3>
+        <p class="subtitle">로그인하고 제한 없이 모든 버전과 나만의 보관함을 이용해 보세요.</p>
       </div>
       <div class="btn-group" id="homeAuthBtns">
-        <button class="btn btn-primary" onclick="openAuthModal('login')">로그인 / 체험 계정</button>
+        <button class="btn btn-primary" onclick="openAuthModal('login')">로그인</button>
         <button class="btn btn-secondary" onclick="openAuthModal('signup')">회원가입</button>
       </div>
     </section>
   </main>
 
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
   <script>
     initLayout('home');
 
     const sess = Session.get();
     if (sess) {
+      document.getElementById('memberCardAction').innerHTML =
+        '<a href="generator.html" class="btn btn-primary btn-block">모든 혜택으로 프롬프트 만들기</a>';
       document.getElementById('homeAuthBanner').innerHTML =
-        '<h3 style="margin-bottom:4px;"><span class="online-dot"></span> ' + escapeHtml(sess.user.nickname) + '님, 로그인되어 있습니다</h3>' +
-        '<p class="subtitle">보관함에서 저장된 프롬프트를 확인하거나, 계정 정보(아이디·비밀번호)를 수정할 수 있습니다.</p>';
+        '<h3 style="margin-bottom:4px;"><span class="online-dot"></span> ' + escapeHtml(sess.user.nickname) + '님, 회원 혜택이 적용 중입니다</h3>' +
+        '<p class="subtitle">모든 버전을 무제한 생성하고, 보관함 관리 및 계정 정보 수정을 이용할 수 있습니다.</p>';
       document.getElementById('homeAuthBtns').innerHTML =
         '<a href="history.html" class="btn btn-primary">내 보관함 열기</a>' +
-        '<button class="btn btn-secondary" onclick="openAccountModal()">내 계정 수정</button>';
+        '<button class="btn btn-secondary" onclick="openAccountModal()">내 계정 관리</button>';
     }
   </script>
 </body>

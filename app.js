@@ -1,5 +1,6 @@
-// ===== 1. Apps Script 웹 앱 배포 URL (자동 반영 완료) =====
-const API_URL = 'https://script.google.com/macros/s/AKfycbwi0t1Shcc_ue6hhWyv5b2nerQecbe84lcGK3fXvOxALrgS27iudCQjLu-QAgx7DebdOg/exec';
+// ===== 1. Apps Script 웹 앱 배포 URL =====
+const API_URL = 'https://script.google.com/macros/s/AKfycbxGgBR4uWyABakLkfGuTA7A0QauB_7ujFP_ciSZbSfozpXAdMl7noO7WqHQ_BfDXXrGTQ/exec';
+const GUEST_DAILY_LIMIT = 3;
 // ===== 2. 다크/라이트 테마 =====
 function initTheme() {
   const saved = localStorage.getItem('pgm_theme') ||
@@ -19,7 +20,7 @@ function toggleTheme() {
   applyTheme(cur === 'dark' ? 'light' : 'dark');
 }
 
-// ===== 3. 로그인 세션 자동 관리 =====
+// ===== 3. 로그인 세션 및 비회원 일일 횟수 관리 =====
 const Session = {
   get() {
     try {
@@ -37,6 +38,36 @@ const Session = {
   }
 };
 
+function getTodayKey() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return y + '-' + m + '-' + day;
+}
+
+const GuestQuota = {
+  getUsed() {
+    try {
+      const raw = localStorage.getItem('pgm_guest_quota');
+      if (!raw) return 0;
+      const obj = JSON.parse(raw);
+      if (obj.date !== getTodayKey()) return 0;
+      return Number(obj.count || 0);
+    } catch (e) {
+      return 0;
+    }
+  },
+  getRemaining() {
+    return Math.max(0, GUEST_DAILY_LIMIT - this.getUsed());
+  },
+  increment() {
+    const next = this.getUsed() + 1;
+    localStorage.setItem('pgm_guest_quota', JSON.stringify({ date: getTodayKey(), count: next }));
+    return next;
+  }
+};
+
 // ===== 4. 내장 SHA-256 =====
 async function sha256(str) {
   if (window.crypto && window.crypto.subtle) {
@@ -46,9 +77,7 @@ async function sha256(str) {
       return Array.from(new Uint8Array(hashBuf))
         .map(function (b) { return b.toString(16).padStart(2, '0'); })
         .join('');
-    } catch (e) {
-      // fallback
-    }
+    } catch (e) {}
   }
   return sha256Sync(str);
 }
@@ -140,7 +169,7 @@ async function apiCall(action, payload, requireAuth) {
   return data;
 }
 
-// ===== 6. 삼성 스타일 PGM 공통 상단바 + 전역 로그인 모달 =====
+// ===== 6. 삼성 스타일 PGM 공통 상단바 + 전역 로그인/가입/계정찾기 모달 =====
 function initLayout(activePage) {
   initTheme();
   const sess = Session.get();
@@ -187,28 +216,56 @@ function initLayout(activePage) {
     '<div id="globalAuthModal" class="modal-backdrop">' +
       '<div class="modal">' +
         '<div class="modal-header">' +
-          '<h3>PGM 계정 로그인</h3>' +
+          '<h3>PGM 계정</h3>' +
           '<button class="btn btn-secondary btn-sm" onclick="closeGlobalModal(\'globalAuthModal\')">✕</button>' +
         '</div>' +
         '<div class="tabs">' +
           '<button class="tab-btn active" id="gTabLogin" onclick="switchGlobalAuthTab(\'login\')">로그인</button>' +
           '<button class="tab-btn" id="gTabSignup" onclick="switchGlobalAuthTab(\'signup\')">회원가입</button>' +
+          '<button class="tab-btn" id="gTabRecover" onclick="switchGlobalAuthTab(\'recover\')">아이디·비번 찾기</button>' +
         '</div>' +
         '<div id="authStatusMsg" class="status-msg"></div>' +
+
         '<form id="gLoginForm">' +
           '<div class="form-group"><label for="gLoginId">아이디</label><input type="text" id="gLoginId" required placeholder="아이디 입력"></div>' +
           '<div class="form-group"><label for="gLoginPw">비밀번호</label><input type="password" id="gLoginPw" required placeholder="비밀번호 입력"></div>' +
-          '<div class="btn-group" style="flex-direction:column;">' +
-            '<button type="submit" class="btn btn-primary btn-block" id="gLoginBtn">로그인</button>' +
-            '<button type="button" class="btn btn-secondary btn-block" onclick="fillGlobalDemo()">체험 계정 자동 입력 (test / 1234)</button>' +
-          '</div>' +
+          '<button type="submit" class="btn btn-primary btn-block" id="gLoginBtn">로그인</button>' +
+          '<p class="subtitle" style="text-align:center; margin-top:12px; font-size:0.82rem;">' +
+            '아이디나 비밀번호를 잊으셨나요? <a href="#" onclick="switchGlobalAuthTab(\'recover\'); return false;" style="color:var(--accent); text-decoration:underline; font-weight:700;">계정 찾기</a>' +
+          '</p>' +
         '</form>' +
+
         '<form id="gSignupForm" style="display:none;">' +
           '<div class="form-group"><label for="gSignId">아이디 (영문·숫자·밑줄 3~20자)</label><input type="text" id="gSignId" required placeholder="예: myid2026"></div>' +
           '<div class="form-group"><label for="gSignNick">닉네임</label><input type="text" id="gSignNick" required placeholder="화면에 표시할 이름"></div>' +
-          '<div class="form-group"><label for="gSignPw">비밀번호</label><input type="password" id="gSignPw" required placeholder="비밀번호 입력"></div>' +
+          '<div class="form-group"><label for="gSignPw">비밀번호</label><input type="password" id="gSignPw" required placeholder="안전한 비밀번호 입력"></div>' +
+          '<div class="form-group">' +
+            '<label for="gSignRecovery">본인 확인 복구 단어 (아이디·비번 분실 시 사용) *</label>' +
+            '<input type="text" id="gSignRecovery" required placeholder="예: 내가 제일 좋아하는 음식 또는 기억하기 쉬운 단어">' +
+          '</div>' +
           '<button type="submit" class="btn btn-primary btn-block" id="gSignupBtn">회원가입 및 로그인</button>' +
         '</form>' +
+
+        '<div id="gRecoverWrap" style="display:none;">' +
+          '<div class="segmented-2" style="margin-bottom:14px;">' +
+            '<button type="button" class="turn-btn active" id="recModeId" onclick="switchRecoverMode(\'id\')">아이디 찾기</button>' +
+            '<button type="button" class="turn-btn" id="recModePw" onclick="switchRecoverMode(\'pw\')">비밀번호 재설정</button>' +
+          '</div>' +
+
+          '<form id="gFindIdForm">' +
+            '<div class="form-group"><label for="fRecNick">가입 시 닉네임</label><input type="text" id="fRecNick" required placeholder="닉네임 입력"></div>' +
+            '<div class="form-group"><label for="fRecWord1">가입 시 설정한 복구 단어</label><input type="text" id="fRecWord1" required placeholder="복구 단어 입력"></div>' +
+            '<button type="submit" class="btn btn-primary btn-block" id="gFindIdBtn">내 아이디 찾기</button>' +
+          '</form>' +
+
+          '<form id="gResetPwForm" style="display:none;">' +
+            '<div class="form-group"><label for="fResetId">아이디</label><input type="text" id="fResetId" required placeholder="아이디 입력"></div>' +
+            '<div class="form-group"><label for="fRecWord2">가입 시 설정한 복구 단어</label><input type="text" id="fRecWord2" required placeholder="복구 단어 입력"></div>' +
+            '<div class="form-group"><label for="fResetNewPw">새 비밀번호</label><input type="password" id="fResetNewPw" required placeholder="새로 사용할 비밀번호 입력"></div>' +
+            '<button type="submit" class="btn btn-primary btn-block" id="gResetPwBtn">새 비밀번호로 재설정</button>' +
+          '</form>' +
+          '<p class="subtitle" style="margin-top:12px; font-size:0.8rem;">※ 복구 단어까지 분실한 경우 관리자에게 비밀번호 초기화를 요청하세요.</p>' +
+        '</div>' +
       '</div>' +
     '</div>' +
 
@@ -260,7 +317,7 @@ function openAccountModal() {
   const btn = document.getElementById('gUpdateBtn');
   if (sess.user.user_id === 'test') {
     btn.disabled = true;
-    btn.textContent = '체험 계정(test)은 정보 수정이 제한됩니다';
+    btn.textContent = '평가 전용 계정은 정보 수정이 제한됩니다';
   } else {
     btn.disabled = false;
     btn.textContent = '계정 정보 저장';
@@ -276,16 +333,19 @@ function closeGlobalModal(id) {
 function switchGlobalAuthTab(tab) {
   document.getElementById('gLoginForm').style.display = tab === 'login' ? 'block' : 'none';
   document.getElementById('gSignupForm').style.display = tab === 'signup' ? 'block' : 'none';
+  document.getElementById('gRecoverWrap').style.display = tab === 'recover' ? 'block' : 'none';
   document.getElementById('gTabLogin').classList.toggle('active', tab === 'login');
   document.getElementById('gTabSignup').classList.toggle('active', tab === 'signup');
+  document.getElementById('gTabRecover').classList.toggle('active', tab === 'recover');
   setStatusBox('authStatusMsg', '', '');
 }
 
-function fillGlobalDemo() {
-  switchGlobalAuthTab('login');
-  document.getElementById('gLoginId').value = 'test';
-  document.getElementById('gLoginPw').value = '1234';
-  setStatusBox('authStatusMsg', 'ok', '체험 계정(test / 1234)이 입력되었습니다. 아래 [로그인] 버튼을 눌러주세요.');
+function switchRecoverMode(mode) {
+  document.getElementById('gFindIdForm').style.display = mode === 'id' ? 'block' : 'none';
+  document.getElementById('gResetPwForm').style.display = mode === 'pw' ? 'block' : 'none';
+  document.getElementById('recModeId').classList.toggle('active', mode === 'id');
+  document.getElementById('recModePw').classList.toggle('active', mode === 'pw');
+  setStatusBox('authStatusMsg', '', '');
 }
 
 function setStatusBox(elId, type, msg) {
@@ -328,7 +388,18 @@ function bindGlobalAuthEvents() {
       const user_id = document.getElementById('gSignId').value.trim();
       const nickname = document.getElementById('gSignNick').value.trim();
       const password_hash = await sha256(document.getElementById('gSignPw').value);
-      const res = await apiCall('signup', { user_id: user_id, nickname: nickname, password_hash: password_hash }, false);
+      const recWord = document.getElementById('gSignRecovery').value.trim().toLowerCase();
+      if (recWord.length < 2) {
+        setStatusBox('authStatusMsg', 'err', '❌ 복구 단어는 2글자 이상 입력해 주세요.');
+        return;
+      }
+      const recovery_hash = await sha256(recWord);
+      const res = await apiCall('signup', {
+        user_id: user_id,
+        nickname: nickname,
+        password_hash: password_hash,
+        recovery_hash: recovery_hash
+      }, false);
       if (res.status === 'ok') {
         Session.save(res.user, res.token);
         setStatusBox('authStatusMsg', 'ok', '✅ 가입 완료! ' + res.user.nickname + '님으로 자동 로그인됩니다.');
@@ -340,6 +411,56 @@ function bindGlobalAuthEvents() {
       setStatusBox('authStatusMsg', 'err', '⚠️ ' + err.message);
     } finally {
       btn.disabled = false; btn.textContent = '회원가입 및 로그인';
+    }
+  });
+
+  document.getElementById('gFindIdForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const btn = document.getElementById('gFindIdBtn');
+    btn.disabled = true; btn.textContent = '확인 중...';
+    setStatusBox('authStatusMsg', '', '');
+    try {
+      const nickname = document.getElementById('fRecNick').value.trim();
+      const recWord = document.getElementById('fRecWord1').value.trim().toLowerCase();
+      const recovery_hash = await sha256(recWord);
+      const res = await apiCall('findId', { nickname: nickname, recovery_hash: recovery_hash }, false);
+      if (res.status === 'ok') {
+        setStatusBox('authStatusMsg', 'ok', '✅ 찾은 아이디: ' + res.found_id);
+      } else {
+        setStatusBox('authStatusMsg', 'err', '❌ ' + (res.message || '일치하는 계정이 없습니다.'));
+      }
+    } catch (err) {
+      setStatusBox('authStatusMsg', 'err', '⚠️ ' + err.message);
+    } finally {
+      btn.disabled = false; btn.textContent = '내 아이디 찾기';
+    }
+  });
+
+  document.getElementById('gResetPwForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const btn = document.getElementById('gResetPwBtn');
+    btn.disabled = true; btn.textContent = '재설정 중...';
+    setStatusBox('authStatusMsg', '', '');
+    try {
+      const user_id = document.getElementById('fResetId').value.trim();
+      const recWord = document.getElementById('fRecWord2').value.trim().toLowerCase();
+      const recovery_hash = await sha256(recWord);
+      const new_password_hash = await sha256(document.getElementById('fResetNewPw').value);
+      const res = await apiCall('resetPassword', {
+        user_id: user_id,
+        recovery_hash: recovery_hash,
+        new_password_hash: new_password_hash
+      }, false);
+      if (res.status === 'ok') {
+        setStatusBox('authStatusMsg', 'ok', '✅ 비밀번호가 재설정되었습니다! 로그인 탭에서 새 비밀번호로 로그인하세요.');
+        document.getElementById('gResetPwForm').reset();
+      } else {
+        setStatusBox('authStatusMsg', 'err', '❌ ' + (res.message || '재설정에 실패했습니다.'));
+      }
+    } catch (err) {
+      setStatusBox('authStatusMsg', 'err', '⚠️ ' + err.message);
+    } finally {
+      btn.disabled = false; btn.textContent = '새 비밀번호로 재설정';
     }
   });
 
@@ -393,7 +514,7 @@ function showToast(msg) {
   el.textContent = msg;
   el.classList.add('show');
   clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2500);
+  window._toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2600);
 }
 
 async function copyText(text) {

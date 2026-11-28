@@ -141,6 +141,17 @@ h1, h2, h3 { letter-spacing: -0.03em; font-weight: 800; }
 [data-theme="dark"] .feature-card { border: 1px solid var(--border); }
 .feature-num { font-size: 0.8rem; font-weight: 900; color: var(--accent); letter-spacing: 0.06em; }
 
+/* ===== 혜택 비교 카드 ===== */
+.plan-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 24px; padding: 26px;
+}
+.plan-card.plan-member {
+  border: 2px solid var(--accent);
+}
+.plan-list { list-style: none; display: flex; flex-direction: column; gap: 9px; margin: 14px 0 20px; font-size: 0.9rem; }
+.plan-list li { display: flex; align-items: center; gap: 8px; }
+
 .card-title {
   font-size: 1.15rem; font-weight: 800; margin-bottom: 14px;
   display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
@@ -204,20 +215,21 @@ textarea { resize: vertical; min-height: 86px; }
 .segmented-2 { grid-template-columns: repeat(2, 1fr); }
 .seg-btn, .turn-btn {
   padding: 10px 8px; border: none; border-radius: var(--radius-pill);
-  background: transparent; color: var(--text-muted); font-weight: 700; font-size: 0.85rem;
+  background: transparent; color: var(--text-muted); font-weight: 700; font-size: 0.84rem;
   cursor: pointer; transition: 0.2s; font-family: inherit;
 }
 .seg-btn.active, .turn-btn.active { background: var(--cta-bg); color: var(--cta-text); }
+.seg-btn.locked { opacity: 0.58; }
 
 .turn-box {
   background: var(--input-bg); border: 1px solid var(--border);
   border-radius: 18px; padding: 14px 16px; margin-bottom: 18px;
 }
 
-.tabs { display: flex; gap: 20px; border-bottom: 1px solid var(--border); margin-bottom: 18px; }
+.tabs { display: flex; gap: 18px; border-bottom: 1px solid var(--border); margin-bottom: 18px; flex-wrap: wrap; }
 .tab-btn {
   padding: 10px 4px; border: none; background: transparent; color: var(--text-muted);
-  font-weight: 800; font-size: 0.94rem; cursor: pointer; border-bottom: 2px solid transparent; font-family: inherit;
+  font-weight: 800; font-size: 0.9rem; cursor: pointer; border-bottom: 2px solid transparent; font-family: inherit;
 }
 .tab-btn.active { color: var(--text); border-bottom-color: var(--text); }
 
@@ -271,6 +283,7 @@ textarea { resize: vertical; min-height: 86px; }
   padding: 14px 16px; border-radius: 16px; font-size: 0.87rem; margin-bottom: 16px;
   background: var(--input-bg); border: 1px solid var(--border); border-left: 4px solid var(--accent);
 }
+.alert-warn { border-left-color: var(--warn); }
 
 .modal-backdrop {
   position: fixed; inset: 0; z-index: 100; background: rgba(0, 0, 0, 0.55);
@@ -307,6 +320,11 @@ textarea { resize: vertical; min-height: 86px; }
 .ex-box { padding: 12px 14px; border-radius: 12px; margin-top: 10px; font-size: 0.86rem; }
 .ex-bad { background: rgba(217, 45, 32, 0.08); border-left: 3px solid var(--danger); }
 .ex-good { background: rgba(0, 138, 94, 0.09); border-left: 3px solid var(--success); }
+
+.admin-user-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  flex-wrap: wrap; padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 0.88rem;
+}
 
 @media (max-width: 920px) {
   .hero-showcase, .grid-2, .grid-3 { grid-template-columns: 1fr; }

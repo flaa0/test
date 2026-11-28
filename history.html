@@ -4,17 +4,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PGM — 프롬프트 보관함</title>
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
   <main class="container">
     <section id="needLoginBox" class="card" style="display:none; text-align:center; padding:44px 20px;">
-      <span class="hero-eyebrow">Private Vault</span>
-      <h2 style="font-size:1.55rem; margin-bottom:10px;">로그인 후 보관함을 이용할 수 있습니다</h2>
-      <p class="subtitle" style="margin-bottom:22px;">내가 만든 프롬프트 목록과 통계를 확인하고, 제목을 눌러 전체 내용을 바로 복사할 수 있습니다.</p>
+      <span class="hero-eyebrow">Member Only Vault</span>
+      <h2 style="font-size:1.55rem; margin-bottom:10px;">보관함은 로그인 회원 전용 혜택입니다</h2>
+      <p class="subtitle" style="margin-bottom:22px;">
+        로그인하면 생성한 프롬프트가 Google 시트에 자동 저장되며,<br>
+        검색·통계 확인과 제목 클릭으로 전체 복사·반복 실험이 가능합니다.
+      </p>
       <div class="btn-group" style="justify-content:center;">
         <button class="btn btn-primary" onclick="openAuthModal('login')">로그인하기</button>
-        <button class="btn btn-secondary" onclick="openAuthModal('signup')">회원가입</button>
+        <button class="btn btn-secondary" onclick="openAuthModal('signup')">무료 회원가입</button>
       </div>
     </section>
 
@@ -61,10 +64,13 @@
           </div>
           <p class="subtitle" id="adminSummary">불러오는 중...</p>
         </div>
+
         <div class="card">
-          <div class="card-title">가입 회원 목록</div>
+          <div class="card-title">가입 회원 관리 (비밀번호 임시 초기화 · 스팸 계정 삭제)</div>
+          <p class="subtitle" style="margin-bottom:12px; font-size:0.82rem;">비밀번호를 분실한 회원의 비밀번호를 관리자가 새 임시 비밀번호로 초기화하거나, 스팸 계정을 정리할 수 있습니다.</p>
           <div id="adminUsersList"></div>
         </div>
+
         <div class="card">
           <div class="card-title">전체 프롬프트 관리 (제목 클릭 시 전체 보기)</div>
           <div id="adminPromptsList"></div>
@@ -82,7 +88,7 @@
     </div>
   </div>
 
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
   <script>
     initLayout('history');
 
@@ -209,6 +215,32 @@
       }
     }
 
+    async function adminResetPw(targetId) {
+      const tempPw = prompt('@' + targetId + ' 계정에 설정할 임시 비밀번호를 입력하세요:', 'reset1234');
+      if (!tempPw || !tempPw.trim()) return;
+      try {
+        const temp_password_hash = await sha256(tempPw.trim());
+        const res = await apiCall('adminResetPw', {
+          target_user_id: targetId,
+          temp_password_hash: temp_password_hash
+        }, true);
+        showToast(res.message);
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    async function adminDeleteUser(targetId) {
+      if (!confirm('@' + targetId + ' 계정과 해당 계정의 모든 프롬프트를 영구 삭제할까요?')) return;
+      try {
+        const res = await apiCall('adminDeleteUser', { target_user_id: targetId }, true);
+        showToast(res.message);
+        if (res.status === 'ok') loadAdminData();
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
     async function loadAdminData() {
       const sumEl = document.getElementById('adminSummary');
       const uEl = document.getElementById('adminUsersList');
@@ -223,10 +255,20 @@
         }
         sumEl.innerHTML = '총 회원 <strong>' + res.summary.total_users + '명</strong> · 전체 저장 프롬프트 <strong>' + res.summary.total_prompts + '건</strong>';
         uEl.innerHTML = res.users.map(function (u) {
+          const uid = escapeHtml(u.user_id);
           const badgeCls = u.role === 'admin' ? 'badge badge-admin' : 'badge';
-          return '<div style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--border); font-size:0.88rem;">' +
-            '<span><strong>' + escapeHtml(u.nickname) + '</strong> (@' + escapeHtml(u.user_id) + ') <span class="' + badgeCls + '">' + escapeHtml(u.role) + '</span></span>' +
-            '<span class="subtitle">' + escapeHtml(u.created_at) + '</span>' +
+          const isProtected = u.role === 'admin' || u.user_id === 'test';
+          const actions = isProtected
+            ? '<span class="subtitle" style="font-size:0.78rem;">보호 계정</span>'
+            : '<div class="btn-group">' +
+                '<button class="btn btn-secondary btn-sm" onclick="adminResetPw(\'' + uid + '\')">비번 초기화</button>' +
+                '<button class="btn btn-danger btn-sm" onclick="adminDeleteUser(\'' + uid + '\')">계정 삭제</button>' +
+              '</div>';
+          return '<div class="admin-user-row">' +
+            '<div><strong>' + escapeHtml(u.nickname) + '</strong> (@' + uid + ') <span class="' + badgeCls + '">' + escapeHtml(u.role) + '</span>' +
+              '<div class="subtitle" style="font-size:0.78rem;">가입일: ' + escapeHtml(u.created_at) + '</div>' +
+            '</div>' +
+            actions +
           '</div>';
         }).join('');
 
